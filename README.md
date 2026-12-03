@@ -32,10 +32,15 @@ Post a message from your phone, and anyone walking by can see where you are and 
 ## How it works
 
 ```mermaid
-flowchart LR
-    phone["Your phone<br/>(ntfy app)"] -->|"In class until 2:30"| ntfy[("ntfy.sh")]
-    ntfy -->|"checked every 10 s"| badge["Badge in<br/>your window"]
-    badge -.->|"press A: Got it"| ntfy
+sequenceDiagram
+    participant P as Your phone
+    participant N as ntfy.sh
+    participant B as Badge
+    P->>N: "In class until 2:30"
+    N->>B: picked up within 10 s
+    Note over B: shows the message
+    B->>N: press A: "Got it"
+    N->>P: "Got it"
 ```
 
 Your phone posts to a private topic on ntfy.sh. The badge checks that topic over WiFi and draws the newest message. Setup makes you a long random topic name, so only you can post to your board.
