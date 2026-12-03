@@ -32,6 +32,7 @@ Post a message from your phone, and anyone walking by can see where you are and 
 ## How it works
 
 ```mermaid
+%%{init: {'sequence': {'mirrorActors': false}}}%%
 sequenceDiagram
     participant P as Your phone
     participant N as ntfy.sh
