@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Logic tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -o logic_test board/test/logic_test.cpp && ./logic_test
+
+  build:
+    name: Firmware build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      # With secrets.h in place, setup.sh skips the WiFi questions and only installs.
+      - run: cp board/secrets.example.h board/secrets.h && ./setup.sh
+      - run: arduino-cli compile --fqbn "esp32:esp32:esp32s3:FlashSize=4M,PSRAM=enabled,PartitionScheme=no_ota,CPUFreq=240" board

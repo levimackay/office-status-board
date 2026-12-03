@@ -1,103 +1,161 @@
-<h1 align="center">Office Status Board</h1>
+<div align="center">
 
-<p align="center">
-  A small screen for your window that tells people where you are<br>
-  and when you'll be back. Update it from your phone.
-</p>
+# Office Status Board
 
-<p align="center">
-  <img src="images/at-work.jpg" width="49%" alt="The badge showing 'At work until 5:30' with a live countdown">
-  <img src="images/sleeping.jpg" width="49%" alt="The badge showing a custom message">
-</p>
+**A little pixel-art sign for your office window.**<br>
+Post a message from your phone, and anyone walking by can see where you are and when you'll be back.
 
-Built on the BYU-Idaho CSE eBadge (v4.1.1). You post a short message in the free [ntfy](https://ntfy.sh) app, and the badge shows it over a little pixel scene: the sky follows the real sunrise and sunset, and a tiny person walks between "work" and "home" as the time gets close. Press **A** on the badge and a "Got it" is sent back to your phone.
+[![CI](https://github.com/levimackay/office-status-board/actions/workflows/ci.yml/badge.svg)](https://github.com/levimackay/office-status-board/actions/workflows/ci.yml)
+
+<img src="images/hero.jpg" width="720" alt="The status board in its case, showing 'At work until 5:30' with a countdown">
+
+</div>
+
+## What it does
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/screen-countdown.jpg" alt="Screen showing 'At work until 5:30' and 'Leaving in 9h 55m'"></td>
+    <td width="50%"><img src="images/screen-message.jpg" alt="Screen showing a plain message marked Sent"></td>
+  </tr>
+  <tr>
+    <td><b>Counts down for you.</b> Post <code>At work until 5:30</code> and it shows how long until you leave.</td>
+    <td><b>Shows anything else as is.</b> Press A on the badge and your phone gets a "Got it".</td>
+  </tr>
+</table>
+
+- Shows a new message within 10 seconds of posting it
+- The sky follows the real sunrise and sunset where you are
+- Keeps the last message through power cuts
+- No account and no server: it uses the free [ntfy](https://ntfy.sh) app
 
 ## How it works
 
-1. You post a message from your phone, like `In class until 2:30`.
-2. The badge checks for new messages every 10 seconds over WiFi and shows the latest one. It remembers it through power cuts.
-3. If the message has a time in it (`until 5:30`, `home by 6`), the badge turns it into a countdown: "Leaving in 42 min", then "Home in 8 min", then back to the plain message once the day is over.
-
-## Quick start
-
-You need the badge, a USB cable, the ntfy app on your phone, and [`arduino-cli`](https://arduino.github.io/arduino-cli/).
-
-**1. Install the tools**
-
-```sh
-arduino-cli core install esp32:esp32
-arduino-cli lib install "GFX Library for Arduino"
+```mermaid
+flowchart LR
+    phone["Your phone<br/>(ntfy app)"] -->|"In class until 2:30"| ntfy[("ntfy.sh")]
+    ntfy -->|"checked every 10 s"| badge["Badge in<br/>your window"]
+    badge -.->|"press A: Got it"| ntfy
 ```
 
-**2. Add your WiFi and a private topic**
+Your phone posts to a private topic on ntfy.sh. The badge checks that topic over WiFi and draws the newest message. Setup makes you a long random topic name, so only you can post to your board.
+
+## Setup
+
+**You'll need**
+
+- A BYU-Idaho CSE eBadge (v4.1.1) and a USB-C data cable
+- A Mac or Linux computer with [arduino-cli](https://arduino.github.io/arduino-cli/latest/installation/) (on a Mac: `brew install arduino-cli`)
+- The ntfy app for [iPhone](https://apps.apple.com/us/app/ntfy/id1625396347) or [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)
+
+**1. Get the code**
 
 ```sh
-cp board/secrets.example.h board/secrets.h
-echo "board-$(openssl rand -hex 8)"    # prints a long random topic name
+git clone https://github.com/levimackay/office-status-board.git
+cd office-status-board
 ```
 
-Open `board/secrets.h` and fill in your WiFi name, WiFi password and the topic. Anyone who knows the topic can read and post to your board, so keep it to yourself. `secrets.h` is ignored by git and never gets uploaded.
+**2. Run setup.** It installs everything the badge needs, asks for your WiFi, and prints your private topic.
 
-**3. Subscribe on your phone**
+```sh
+./setup.sh
+```
 
-In the ntfy app, subscribe to the same topic.
+**3. Subscribe on your phone.** In the ntfy app, tap **+** and enter the topic from step 2.
 
-**4. Flash the badge**
-
-Plug it in and run:
+**4. Flash the badge.** Plug it in, then:
 
 ```sh
 ./flash.sh
 ```
 
-That's it. Post a message and it shows up within about ten seconds.
+That's it. Post something from ntfy and it shows up on the badge.
 
 ## Posting messages
 
-From the ntfy app, or from a terminal:
+Type a message in the ntfy app and send it. If it has a time after **until**, **till**, **home at** or **home by**, the badge counts down to it:
 
-```sh
-curl -d "Office hours until 11:30" ntfy.sh/your-topic
-```
+| You post | The badge shows |
+| --- | --- |
+| `In class until 2:30` | the message, with *Leaving in 42 min* under it |
+| `Office hours till 11` | the message, with *Leaving in 1h 5m* under it |
+| `Back Monday` | just the message |
 
-Some that work well: `In class until 2:30`, `Out to lunch, home by 1`, `Back Monday`.
+When the time comes, the little person walks from WORK to HOME and the box says *On my way home!*, then *Should be home now.* for six hours before going back to your message.
+
+- No am/pm needed: it picks the next 2:30 coming up.
+- Up to 200 characters. Emoji are skipped.
+- From a computer: `curl -d "Back at 2:30" ntfy.sh/your-topic`, or open `ntfy.sh/your-topic` in a browser.
 
 ## Settings
 
-Everything you might want to change is in [`board/config.h`](board/config.h).
+Change these in [`board/config.h`](board/config.h), then run `./flash.sh` again.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| `NAME_TAG` | Name shown above the message | `CROSBY` |
-| `WALK_MIN` | Minutes from your office to the front door | `20` |
-| `POLL_MS` | How often the badge checks for messages | `10000` |
+| `NAME_TAG` | Name on the tag above the message | `CROSBY` |
+| `WALK_MIN` | Minutes from your office to the door, for the walk | `20` |
 | `LATITUDE`, `LONGITUDE` | Where you are, for sunrise and sunset | Rexburg, ID |
 | `TZ` | Your time zone | Mountain |
+| `POLL_MS` | How often it checks for messages, in ms | `10000` |
 
 ## Troubleshooting
 
-- **Nothing shows up.** Check that the badge and the phone use the exact same topic, and that the WiFi name and password in `secrets.h` are right.
-- **It won't connect to WiFi.** The badge can only join networks that need just a name and password. Campus networks that ask you to sign in on a web page won't work. Use a phone hotspot or a regular WiFi network.
-- **`Badge not found`.** Unplug it and plug it back in, then check `ls /dev/cu.usbserial*`.
-- **The picture glitches.** Lower `TFT_SPI_HZ` in `board/config.h` from 80 MHz to 40 MHz.
+<details>
+<summary><b>The clock says "No WiFi"</b></summary>
+<br>
+The badge only sees 2.4 GHz networks, and it can't get past a sign-in page like most guest WiFi has. A phone hotspot is a quick test (on iPhone, turn on Maximize Compatibility). To change networks, edit <code>board/secrets.h</code> and run <code>./flash.sh</code> again.
+</details>
 
-## Project layout
+<details>
+<summary><b>It still says "No messages yet."</b></summary>
+<br>
+Check that your phone and the badge use exactly the same topic. The badge's is in <code>board/secrets.h</code>.
+</details>
+
+<details>
+<summary><b><code>./flash.sh</code> says "Badge not found"</b></summary>
+<br>
+Some USB-C cables only charge, so try another one. On Linux, add yourself to the <code>dialout</code> group. You can also point it at the port yourself: <code>PORT=/dev/ttyUSB0 ./flash.sh</code>.
+</details>
+
+<details>
+<summary><b>Pressing A does nothing</b></summary>
+<br>
+On the eBadge, each button reaches the chip through a pair on the J4 "Jumpable IO" header. Button A needs pair 13 bridged.
+</details>
+
+<details>
+<summary><b>The picture glitches</b></summary>
+<br>
+Lower <code>TFT_SPI_HZ</code> in <code>board/config.h</code> from <code>80000000</code> to <code>40000000</code>.
+</details>
+
+## Under the hood
+
+- **Two cores.** WiFi and HTTPS run on one core and the 12 fps animation on the other, so a slow network never freezes the screen.
+- **HTTPS with pinned roots.** It checks ntfy's certificate against the Let's Encrypt roots in `board/ca.h`.
+- **Survives power cuts.** The last message is saved to flash and is back on screen at boot, before WiFi connects.
+- **Real sunsets.** Sunrise and sunset are worked out on the badge from your location, using NOAA's formulas.
+- **Tested.** Reading times out of messages and the countdown are plain C++ with no hardware code, so they run as tests on a laptop.
 
 ```
 board/
-  board.ino      entry point
-  net.cpp        WiFi and ntfy (fetching and replying)
-  logic.h        reads times out of messages and works out the countdown
-  scene.cpp      draws the screen
-  config.h       settings
-  test/          tests for the countdown logic
-flash.sh         builds and uploads to the badge
+├── board.ino            starts everything and runs the frame loop
+├── net.cpp, net.h       WiFi, checking ntfy, sending "Got it"
+├── logic.h              times in messages, the countdown, sunrise and sunset
+├── scene.cpp, scene.h   draws the screen
+├── config.h             settings
+├── ca.h                 certificates for ntfy.sh
+└── test/                tests for logic.h
+setup.sh                 one-time setup
+flash.sh                 build and upload
 ```
 
-The countdown logic has no hardware code in it, so you can test it on a laptop:
+Run the tests:
 
 ```sh
-g++ -std=c++17 -o /tmp/logic_test board/test/logic_test.cpp && /tmp/logic_test
+g++ -std=c++17 -o logic_test board/test/logic_test.cpp && ./logic_test
 ```
 
 ## License
